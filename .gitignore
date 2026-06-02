@@ -1,0 +1,7 @@
+node_modules
+dist
+logs
+.env
+*.log
+.next
+node_modules
