@@ -1,7 +1,7 @@
 import { User } from '../models/User';
 import { IUser } from '../types/index';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/jwt';
-import { comparePassword } from '../utils/password';
+import { comparePassword, hashPassword } from '../utils/password';
 
 export class AuthService {
   async register(data: Partial<IUser>): Promise<IUser> {
@@ -10,6 +10,11 @@ export class AuthService {
       const error: any = new Error('Email already registered');
       error.status = 400;
       throw error;
+    }
+
+    // Hash the password before storing the user
+    if (data.password) {
+      data.password = await hashPassword(data.password);
     }
 
     const user = new User(data);

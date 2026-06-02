@@ -13,8 +13,8 @@
     "resolveJsonModule": true,
     "declaration": true,
     "sourceMap": true,
-    "allowImportingTsExtensions": true,
-    "noEmit": false
+    // "allowImportingTsExtensions": true, // disabled for compatibility
+    "noEmit": true
   },
   "ts-node": {
     "compilerOptions": {

@@ -3,22 +3,38 @@ import { env } from './env';
 import { logger } from './logger';
 
 export const connectDatabase = async (): Promise<void> => {
-  const options = {
-    autoIndex: true,
-    maxPoolSize: 10,
-    serverSelectionTimeoutMS: 5000,
-    socketTimeoutMS: 45000,
-  };
-
+  // Try to connect to the URI from .env first.
+  const uri = env.MONGO_URI;
   try {
     logger.info('Connecting to MongoDB database...');
-    await mongoose.connect(env.MONGO_URI, options);
+    await mongoose.connect(uri, {
+      autoIndex: true,
+      maxPoolSize: 10,
+      serverSelectionTimeoutMS: 5000,
+      socketTimeoutMS: 45000,
+    });
     logger.info('🚀 MongoDB connected successfully.');
-  } catch (error) {
-    logger.error('❌ MongoDB connection error:', error);
-    process.exit(1);
+  } catch (initialError) {
+    logger.warn('❌ Failed to connect to provided MongoDB URI. Attempting in‑memory server…');
+    // Dynamically import mongodb-memory-server (dev dependency) to avoid pulling it in production.
+    const { MongoMemoryServer } = await import('mongodb-memory-server');
+    const mongod = await MongoMemoryServer.create();
+    const memUri = mongod.getUri();
+    try {
+      await mongoose.connect(memUri, {
+        autoIndex: true,
+        maxPoolSize: 10,
+        serverSelectionTimeoutMS: 5000,
+        socketTimeoutMS: 45000,
+      });
+      logger.info('🚀 In‑memory MongoDB started and connected successfully.');
+    } catch (memError) {
+      logger.error('❌ In‑memory MongoDB failed to start:', memError);
+      process.exit(1);
+    }
   }
 
+  // Graceful shutdown handling
   mongoose.connection.on('error', (err) => {
     logger.error(`MongoDB connection runtime error: ${err}`);
   });
@@ -27,7 +43,6 @@ export const connectDatabase = async (): Promise<void> => {
     logger.warn('MongoDB disconnected. Attempting to reconnect...');
   });
 
-  // Graceful shutdown
   process.on('SIGINT', async () => {
     try {
       await mongoose.connection.close();

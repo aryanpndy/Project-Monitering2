@@ -6,9 +6,7 @@ export const registerSchema = z.object({
     email: z.string().email('Please provide a valid email address'),
     password: z.string().min(6, 'Password must be at least 6 characters long'),
     phone: z.string().min(10, 'Phone number must be at least 10 characters long'),
-    role: z.enum(['Admin', 'Requester', 'EPIL Employee', 'Concius Employee'], {
-      required_error: 'Role is required',
-    }),
+    role: z.enum(['Admin', 'Requester', 'EPIL Employee', 'Concius Employee']).optional(),
     status: z.enum(['active', 'inactive']).optional(),
   }),
 });
@@ -25,3 +23,4 @@ export const refreshTokenSchema = z.object({
     refreshToken: z.string({ required_error: 'Refresh token is required' }),
   }),
 });
+
